@@ -123,14 +123,21 @@ runs:
       run: |
         case "${{ inputs.collection }}" in
           puppetcore*)
-            # install_shell.sh can't bootstrap on codenames where Puppetcore hasn't
-            # published /public/puppet<N>-release-<codename>.deb (e.g. trixie).
-            # See .github/actions/install-puppetcore/install_puppetcore_agent.sh.
-            bundle exec bolt script run \
-              "${{ github.action_path }}/../install-puppetcore/install_puppetcore_agent.sh" \
-              "${{ inputs.collection }}" "${{ inputs.forge_token }}" \
-              --targets all --tmpdir /tmp \
-              --inventoryfile spec/fixtures/litmus_inventory.yaml
+            case "${{ inputs.docker_image }}" in
+              */debian:*|*/ubuntu:*)
+                # install_shell.sh can't bootstrap on codenames where Puppetcore hasn't
+                # published /public/puppet<N>-release-<codename>.deb (e.g. trixie).
+                # See .github/actions/install-puppetcore/install_puppetcore_agent.sh.
+                bundle exec bolt script run \
+                  "${{ github.action_path }}/../install-puppetcore/install_puppetcore_agent.sh" \
+                  "${{ inputs.collection }}" "${{ inputs.forge_token }}" \
+                  --targets all --tmpdir /tmp \
+                  --inventoryfile spec/fixtures/litmus_inventory.yaml
+                ;;
+              *)
+                bundle exec rake "litmus:install_agent[${{ inputs.collection }}]"
+                ;;
+            esac
             ;;
           ?*)
             bundle exec rake "litmus:install_agent[${{ inputs.collection }}]"
